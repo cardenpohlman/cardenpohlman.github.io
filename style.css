@@ -1,0 +1,145 @@
+/* ===== style.css: written from scratch for scratch.html ===== */
+
+/* 1. Page background, base font family and font color */
+body {
+    background-color: #eef3ee;
+    font-family: Georgia, "Times New Roman", serif;
+    color: #23312b;
+    margin: 0;
+    line-height: 1.6;
+}
+
+/* 2. Headings use a different font family and color */
+h1, h2, h3 {
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    color: #1f4e5f;
+}
+
+/* 3. DIV #1: header banner, positioned at the top */
+#header {
+    position: relative;
+    background-color: #1f4e5f;
+    color: #ffffff;
+    text-align: center;
+    padding: 30px 20px;
+}
+
+#header h1 {
+    color: #ffffff;
+    margin: 0;
+    font-size: 2.4em;
+}
+
+#header p {
+    color: #e9c46a;
+    margin: 6px 0 0 0;
+}
+
+/* 4. DIV #2: sidebar navigation, positioned on the left and stays visible while scrolling */
+#sidebar {
+    position: sticky;
+    top: 0;
+    float: left;
+    width: 200px;
+    background-color: #d8e4d8;
+    padding: 20px;
+    box-sizing: border-box;
+    min-height: 100vh;
+}
+
+#sidebar a {
+    display: block;
+    color: #1f4e5f;
+    text-decoration: none;
+    padding: 6px 0;
+    font-family: "Trebuchet MS", Arial, sans-serif;
+}
+
+#sidebar a:hover {
+    color: #b5542e;
+    text-decoration: underline;
+}
+
+/* 5. DIV #3: main content, positioned to the right of the sidebar */
+#content {
+    margin-left: 220px;
+    padding: 20px 40px;
+    max-width: 900px;
+}
+
+/* 6. DIV #4: content cards */
+.card {
+    background-color: #ffffff;
+    border-left: 6px solid #2d4a2b;
+    border-radius: 6px;
+    padding: 15px 25px;
+    margin-bottom: 25px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* 7. Images stay inside their box */
+.photo {
+    width: 100%;
+    max-width: 700px;
+    border-radius: 6px;
+}
+
+.small-photo {
+    width: 260px;
+    float: right;
+    margin: 0 0 10px 20px;
+}
+
+/* 8. Video and Tableau frames */
+.video-frame,
+.tableau-frame {
+    width: 100%;
+    border: none;
+    border-radius: 6px;
+}
+
+.video-frame {
+    aspect-ratio: 16 / 9;
+}
+
+.tableau-frame {
+    height: 650px;
+}
+
+/* 9. Highlighted text */
+.highlight {
+    color: #b5542e;
+    font-weight: bold;
+}
+
+/* 10. Footer */
+#footer {
+    clear: both;
+    text-align: center;
+    background-color: #1f4e5f;
+    color: #ffffff;
+    padding: 15px;
+}
+
+#footer a {
+    color: #e9c46a;
+}
+
+/* Small screens: stack the sidebar on top */
+@media (max-width: 700px) {
+    #sidebar {
+        position: relative;
+        float: none;
+        width: 100%;
+        min-height: 0;
+    }
+    #content {
+        margin-left: 0;
+        padding: 15px;
+    }
+    .small-photo {
+        float: none;
+        width: 100%;
+        margin: 0 0 10px 0;
+    }
+}

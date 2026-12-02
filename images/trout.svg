@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 180" role="img" aria-label="Illustration of a rainbow trout">
+  <polygon points="330,90 395,40 385,90 395,140" fill="#6b8f5e"/>
+  <ellipse cx="190" cy="90" rx="150" ry="52" fill="#9bb07a"/>
+  <ellipse cx="190" cy="105" rx="140" ry="30" fill="#e8e2c8"/>
+  <path d="M50 92 Q190 70 335 92" stroke="#e07a8a" stroke-width="14" fill="none" opacity="0.85"/>
+  <g fill="#3b4a33">
+    <circle cx="120" cy="65" r="4"/><circle cx="160" cy="58" r="4"/><circle cx="200" cy="62" r="4"/>
+    <circle cx="240" cy="60" r="4"/><circle cx="280" cy="70" r="4"/><circle cx="140" cy="78" r="3"/>
+    <circle cx="220" cy="76" r="3"/><circle cx="300" cy="84" r="3"/>
+  </g>
+  <circle cx="72" cy="80" r="9" fill="#fff"/><circle cx="70" cy="80" r="5" fill="#111"/>
+  <path d="M40 98 q12 8 24 0" stroke="#333" stroke-width="3" fill="none"/>
+  <polygon points="180,40 220,20 240,42" fill="#7a9a66"/>
+  <polygon points="170,138 200,160 215,136" fill="#7a9a66"/>
+</svg>

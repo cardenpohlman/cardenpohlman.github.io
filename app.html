@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cast &amp; Catch | Carden</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    background: #12303b;
+    color: #f2efe4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+  header { text-align: center; padding: 18px 10px 6px; }
+  header h1 { margin: 0; font-size: 2.2em; letter-spacing: 1px; color: #e9c46a; }
+  header p { margin: 4px 0 0; color: #cfe3ea; }
+  nav a { color: #e9c46a; margin: 0 8px; }
+  .wrap { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; padding: 12px; width: 100%; max-width: 1100px; }
+  .game { flex: 1 1 640px; max-width: 720px; }
+  canvas { width: 100%; border-radius: 10px; display: block; background: #3d7a8c; cursor: pointer; }
+  .panel { background: #1b4250; border-radius: 10px; padding: 14px; margin-top: 10px; }
+  .status { font-size: 1.15em; min-height: 1.6em; text-align: center; color: #fff; }
+  .bars { display: flex; gap: 12px; margin-top: 10px; }
+  .bar { flex: 1; }
+  .bar label { font-size: .85em; color: #cfe3ea; }
+  .track { height: 18px; background: #0e2630; border-radius: 9px; overflow: hidden; position: relative; }
+  .fill { height: 100%; width: 0; background: #e9c46a; transition: width .05s linear; }
+  .zone { position: absolute; top: 0; bottom: 0; left: 35%; width: 40%; background: rgba(120,200,120,.35); }
+  .btn {
+    display: block; width: 100%; margin-top: 12px; padding: 14px; font-size: 1.2em; font-weight: bold;
+    border: none; border-radius: 8px; background: #e9c46a; color: #12303b; cursor: pointer; user-select: none;
+  }
+  .btn:hover { background: #f4d98a; }
+  .btn:disabled { background: #6b7f86; color: #ccc; cursor: default; }
+  .side { flex: 0 1 320px; }
+  .side h2 { margin: 0 0 8px; color: #e9c46a; font-size: 1.2em; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { background: #0e2630; border-radius: 8px; padding: 8px; text-align: center; }
+  .stat b { display: block; font-size: 1.4em; color: #fff; }
+  .log { list-style: none; padding: 0; margin: 0; max-height: 260px; overflow-y: auto; }
+  .log li { padding: 6px 8px; border-bottom: 1px solid #2b5a6a; font-size: .95em; }
+  .rarity-Common { color: #cfe3ea; } .rarity-Uncommon { color: #8fd18f; }
+  .rarity-Rare { color: #7fb8ff; } .rarity-Legendary { color: #ffb347; font-weight: bold; }
+  .help { font-size: .9em; color: #cfe3ea; line-height: 1.5; }
+  .reset { background: none; border: 1px solid #6b8f9a; color: #cfe3ea; padding: 4px 10px; border-radius: 6px; cursor: pointer; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎣 Cast &amp; Catch</h1>
+  <p>A fishing game by Carden (built with AI help)</p>
+  <nav><a href="scratch.html">&larr; Back to my hunting &amp; fishing page</a> <a href="index.html">Résumé</a></nav>
+</header>
+
+<div class="wrap">
+  <div class="game">
+    <canvas id="scene" width="720" height="380" aria-label="Lake scene"></canvas>
+    <div class="panel">
+      <div class="status" id="status">Press CAST (or the spacebar) to start.</div>
+      <div class="bars">
+        <div class="bar"><label id="barLabelA">Cast power</label><div class="track"><div class="zone" id="zone" style="display:none"></div><div class="fill" id="barA"></div></div></div>
+        <div class="bar"><label>Reel progress</label><div class="track"><div class="fill" id="barB" style="background:#8fd18f"></div></div></div>
+      </div>
+      <button class="btn" id="action">CAST</button>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="panel">
+      <h2>Stats</h2>
+      <div class="stats">
+        <div class="stat">Score<b id="score">0</b></div>
+        <div class="stat">Best<b id="best">0</b></div>
+        <div class="stat">Fish caught<b id="caught">0</b></div>
+        <div class="stat">Got away<b id="lost">0</b></div>
+      </div>
+      <button class="reset" id="reset">Reset game</button>
+    </div>
+    <div class="panel">
+      <h2>Catch log</h2>
+      <ul class="log" id="log"><li>No fish yet. Get casting!</li></ul>
+    </div>
+    <div class="panel help">
+      <h2>How to play</h2>
+      1. <b>Cast:</b> stop the power bar. A longer cast reaches deeper water, where the rare fish are.<br>
+      2. <b>Wait:</b> when the bobber dips and says BITE!, hook it fast. If you click too early, you'll scare the fish.<br>
+      3. <b>Reel:</b> hold the button to reel. Keep the line tension in the green zone. Too much tension snaps the line. Too little and the fish swims off.
+    </div>
+  </div>
+</div>
+
+<script>
+// ----- Fish species: chance weights shift toward rare fish on long casts -----
+const FISH = [
+  { name: "Bluegill",          rarity: "Common",    min: 0.3, max: 1.0,  pts: 10,  depth: 0,   fight: 0.6 },
+  { name: "Yellow Perch",      rarity: "Common",    min: 0.4, max: 1.5,  pts: 15,  depth: 0,   fight: 0.7 },
+  { name: "Rainbow Trout",     rarity: "Uncommon",  min: 1.0, max: 6.0,  pts: 35,  depth: 0.3, fight: 1.0 },
+  { name: "Largemouth Bass",   rarity: "Uncommon",  min: 1.5, max: 8.0,  pts: 40,  depth: 0.3, fight: 1.1 },
+  { name: "Cutthroat Trout",   rarity: "Rare",      min: 2.0, max: 9.0,  pts: 80,  depth: 0.6, fight: 1.3 },
+  { name: "Lake Trout",        rarity: "Rare",      min: 5.0, max: 25.0, pts: 120, depth: 0.7, fight: 1.5 },
+  { name: "Golden Trout",      rarity: "Legendary", min: 1.0, max: 5.0,  pts: 300, depth: 0.85,fight: 1.8 }
+];
+const BASE_WEIGHT = { Common: 50, Uncommon: 25, Rare: 9, Legendary: 2 };
+
+// ----- Elements -----
+const $ = id => document.getElementById(id);
+const canvas = $("scene"), ctx = canvas.getContext("2d");
+const statusEl = $("status"), actionBtn = $("action");
+const barA = $("barA"), barB = $("barB"), zone = $("zone"), barLabelA = $("barLabelA");
+
+// ----- Saved best score (try/catch in case storage is blocked) -----
+function loadBest() { try { return Number(localStorage.getItem("castCatchBest")) || 0; } catch (e) { return 0; } }
+function saveBest(v) { try { localStorage.setItem("castCatchBest", v); } catch (e) {} }
+
+// ----- Game state -----
+let state = "idle";   // idle | power | waiting | bite | reeling | result
+let power = 0, powerDir = 1, castDist = 0;
+let biteTimer = null, biteWindow = null;
+let fish = null, tension = 0.5, progress = 0, slackTime = 0, holding = false;
+let score = 0, best = loadBest(), caught = 0, lost = 0;
+let bobberDip = 0, t = 0, splash = 0;
+$("best").textContent = best;
+
+function setStatus(msg) { statusEl.textContent = msg; }
+
+function pickFish(dist) {
+  const pool = FISH.map(f => {
+    let w = BASE_WEIGHT[f.rarity];
+    if (dist >= f.depth) w *= 1 + dist * 2; else w *= 0.15; // deep fish need long casts
+    if (f.rarity === "Common") w *= 1.2 - dist;             // shallow fish fade on long casts
+    return { f, w: Math.max(w, 0.1) };
+  });
+  const total = pool.reduce((s, p) => s + p.w, 0);
+  let r = Math.random() * total;
+  for (const p of pool) { if ((r -= p.w) <= 0) return p.f; }
+  return FISH[0];
+}
+
+// ----- Main button: same button does each step -----
+function act() {
+  if (state === "idle" || state === "result") startPower();
+  else if (state === "power") cast();
+  else if (state === "waiting") tooEarly();
+  else if (state === "bite") hook();
+}
+
+function startPower() {
+  state = "power"; power = 0; powerDir = 1; progress = 0;
+  barB.style.width = "0%"; zone.style.display = "none"; barLabelA.textContent = "Cast power";
+  actionBtn.textContent = "RELEASE!";
+  setStatus("Click to stop the power bar.");
+}
+
+function cast() {
+  castDist = power;
+  state = "waiting"; splash = 1;
+  actionBtn.textContent = "WAIT...";
+  setStatus(castDist > 0.75 ? "Huge cast into deep water! Wait for a bite..." :
+            castDist > 0.4 ? "Nice cast. Wait for a bite..." : "Short cast near shore. Wait for a bite...");
+  fish = pickFish(castDist);
+  const wait = 1500 + Math.random() * 4000;
+  biteTimer = setTimeout(() => {
+    state = "bite"; bobberDip = 1;
+    actionBtn.textContent = "HOOK IT!";
+    setStatus("BITE! Hook it now!");
+    const reaction = 950 - fish.fight * 200; // feistier fish = shorter window
+    biteWindow = setTimeout(() => { if (state === "bite") missed("Too slow. The fish stole your bait."); }, reaction);
+  }, wait);
+}
+
+function tooEarly() {
+  clearTimeout(biteTimer);
+  missed("You moved too soon and scared the fish away.");
+}
+
+function hook() {
+  clearTimeout(biteWindow);
+  state = "reeling"; tension = 0.5; progress = 0; slackTime = 0;
+  zone.style.display = "block"; barLabelA.textContent = "Line tension";
+  actionBtn.textContent = "HOLD TO REEL";
+  setStatus("Fish on! Hold to reel and keep the tension in the green.");
+}
+
+function missed(msg) {
+  state = "result"; lost++; $("lost").textContent = lost;
+  bobberDip = 0; zone.style.display = "none";
+  actionBtn.textContent = "CAST AGAIN";
+  setStatus(msg);
+}
+
+function landFish() {
+  state = "result"; caught++;
+  const weight = (fish.min + Math.random() * (fish.max - fish.min)).toFixed(1);
+  const bonus = Math.round(fish.pts * (1 + castDist * 0.5) * (weight / fish.max + 0.5));
+  score += bonus;
+  if (score > best) { best = score; saveBest(best); }
+  $("score").textContent = score; $("best").textContent = best; $("caught").textContent = caught;
+  const log = $("log");
+  if (caught === 1) log.innerHTML = "";
+  const li = document.createElement("li");
+  li.className = "rarity-" + fish.rarity;
+  li.textContent = `${fish.name}: ${weight} lb (${fish.rarity}) +${bonus}`;
+  log.prepend(li);
+  zone.style.display = "none"; bobberDip = 0;
+  actionBtn.textContent = "CAST AGAIN";
+  setStatus(fish.rarity === "Legendary" ? `LEGENDARY! You landed a ${weight} lb ${fish.name}!` :
+            `You caught a ${weight} lb ${fish.name}! +${bonus} points`);
+}
+
+// ----- Input: click, hold, and spacebar -----
+actionBtn.addEventListener("mousedown", e => { if (state === "reeling") holding = true; else act(); });
+actionBtn.addEventListener("touchstart", e => { e.preventDefault(); if (state === "reeling") holding = true; else act(); }, { passive: false });
+window.addEventListener("mouseup", () => holding = false);
+window.addEventListener("touchend", () => holding = false);
+canvas.addEventListener("mousedown", () => { if (state === "reeling") holding = true; else act(); });
+window.addEventListener("keydown", e => {
+  if (e.code !== "Space") return;
+  e.preventDefault();
+  if (state === "reeling") holding = true; else if (!e.repeat) act();
+});
+window.addEventListener("keyup", e => { if (e.code === "Space") holding = false; });
+
+$("reset").addEventListener("click", () => {
+  clearTimeout(biteTimer); clearTimeout(biteWindow);
+  score = caught = lost = 0; state = "idle";
+  ["score", "caught", "lost"].forEach(id => $(id).textContent = 0);
+  $("log").innerHTML = "<li>No fish yet. Get casting!</li>";
+  barA.style.width = barB.style.width = "0%"; zone.style.display = "none";
+  actionBtn.textContent = "CAST"; setStatus("Press CAST (or the spacebar) to start.");
+});
+
+// ----- Game loop -----
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now; t += dt;
+
+  if (state === "power") {
+    power += powerDir * dt * 1.1;
+    if (power >= 1) { power = 1; powerDir = -1; }
+    if (power <= 0) { power = 0; powerDir = 1; }
+    barA.style.width = (power * 100) + "%";
+  }
+
+  if (state === "reeling") {
+    const pull = fish.fight * (0.25 + 0.25 * Math.sin(t * 3 + Math.sin(t * 7)));
+    tension += (holding ? 0.9 : -0.6) * dt + pull * dt * (holding ? 0.6 : 0.2);
+    tension = Math.max(0, Math.min(1, tension));
+    const inZone = tension >= 0.35 && tension <= 0.75;
+    if (holding && inZone) progress += dt * (0.35 / fish.fight);
+    if (tension < 0.2) { slackTime += dt; progress = Math.max(0, progress - dt * 0.1); } else slackTime = 0;
+    barA.style.width = (tension * 100) + "%";
+    barA.style.background = tension > 0.75 ? "#e76f51" : inZone ? "#8fd18f" : "#e9c46a";
+    barB.style.width = Math.min(progress * 100, 100) + "%";
+    if (tension >= 1) missed(`SNAP! The ${fish.name} broke your line.`);
+    else if (slackTime > 1.6) missed(`Too much slack. The ${fish.name} shook the hook.`);
+    else if (progress >= 1) landFish();
+  } else {
+    barA.style.background = "#e9c46a";
+  }
+
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// ----- Drawing the lake -----
+function draw() {
+  const W = canvas.width, H = canvas.height, horizon = 150;
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, "#f4a261"); sky.addColorStop(1, "#fbe8c8");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizon);
+  ctx.fillStyle = "#ffd27a"; ctx.beginPath(); ctx.arc(560, 95, 34, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#5b6b73";
+  ctx.beginPath(); ctx.moveTo(0, horizon); ctx.lineTo(150, 50); ctx.lineTo(280, 120); ctx.lineTo(400, 40); ctx.lineTo(560, horizon); ctx.fill();
+  ctx.fillStyle = "#6f7f86";
+  ctx.beginPath(); ctx.moveTo(380, horizon); ctx.lineTo(560, 70); ctx.lineTo(W, horizon); ctx.fill();
+  const water = ctx.createLinearGradient(0, horizon, 0, H);
+  water.addColorStop(0, "#3d7a8c"); water.addColorStop(1, "#173f4d");
+  ctx.fillStyle = water; ctx.fillRect(0, horizon, W, H - horizon);
+  ctx.strokeStyle = "rgba(207,227,234,.35)"; ctx.lineWidth = 2;
+  for (let i = 0; i < 8; i++) {
+    const y = horizon + 25 + i * 26, x = (i * 97 + t * 20) % (W + 100) - 100;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 70, y); ctx.stroke();
+  }
+  // shore and angler
+  ctx.fillStyle = "#4a5d3a"; ctx.fillRect(0, H - 60, 140, 60);
+  ctx.fillStyle = "#2d2d2d"; ctx.fillRect(60, H - 120, 16, 60);
+  ctx.beginPath(); ctx.arc(68, H - 132, 13, 0, Math.PI * 2); ctx.fill();
+  const tipX = 150, tipY = H - 175;
+  ctx.strokeStyle = "#5a3b1e"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(74, H - 100); ctx.lineTo(tipX, tipY); ctx.stroke();
+
+  if (["waiting", "bite", "reeling"].includes(state)) {
+    let bx = 220 + castDist * 440, by = horizon + 40 + (1 - castDist) * 120;
+    if (state === "reeling") { bx -= progress * (bx - 170); by += Math.sin(t * 12) * 4; }
+    const bob = state === "bite" ? 8 + Math.sin(t * 30) * 4 : Math.sin(t * 3) * 2;
+    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(tipX, tipY);
+    ctx.quadraticCurveTo((tipX + bx) / 2, tipY - (state === "reeling" ? 0 : 40) + tension * 30, bx, by + bob); ctx.stroke();
+    ctx.fillStyle = "#e63946"; ctx.beginPath(); ctx.arc(bx, by + bob, 7, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx, by + bob, 7, 0, Math.PI); ctx.fill();
+    if (splash > 0) {
+      ctx.strokeStyle = `rgba(255,255,255,${splash})`;
+      ctx.beginPath(); ctx.ellipse(bx, by + 6, 30 * (1.2 - splash), 8 * (1.2 - splash), 0, 0, Math.PI * 2); ctx.stroke();
+      splash -= 0.02;
+    }
+    if (state === "bite") {
+      ctx.fillStyle = "#fff"; ctx.font = "bold 26px Trebuchet MS";
+      ctx.fillText("BITE!", bx - 32, by - 22);
+    }
+  }
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

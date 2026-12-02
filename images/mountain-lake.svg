@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" role="img" aria-label="Illustration of a mountain lake at sunrise with pine trees">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4a261"/>
+      <stop offset="1" stop-color="#fbe8c8"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d7a8c"/>
+      <stop offset="1" stop-color="#1f4e5f"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="260" fill="url(#sky)"/>
+  <circle cx="560" cy="150" r="46" fill="#ffd27a"/>
+  <polygon points="0,260 170,90 300,210 420,70 600,260" fill="#5b6b73"/>
+  <polygon points="380,260 560,120 800,260" fill="#6f7f86"/>
+  <polygon points="170,90 205,125 135,125" fill="#ffffff"/>
+  <polygon points="420,70 455,105 385,105" fill="#ffffff"/>
+  <rect y="260" width="800" height="140" fill="url(#water)"/>
+  <g fill="#2d4a2b">
+    <polygon points="40,270 70,180 100,270"/>
+    <polygon points="90,270 115,200 140,270"/>
+    <polygon points="690,270 720,170 750,270"/>
+    <polygon points="740,270 765,210 790,270"/>
+  </g>
+  <g stroke="#cfe3ea" stroke-width="3" opacity="0.6">
+    <line x1="200" y1="300" x2="300" y2="300"/>
+    <line x1="420" y1="330" x2="560" y2="330"/>
+    <line x1="120" y1="360" x2="220" y2="360"/>
+  </g>
+  <path d="M470 250 q30 -40 70 -10" stroke="#222" stroke-width="3" fill="none"/>
+  <ellipse cx="380" cy="278" rx="38" ry="12" fill="#8b5a2b"/>
+</svg>
